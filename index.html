@@ -299,13 +299,20 @@
       "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"
     ];
 
+    function normalizeText(str) {
+      return String(str ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
     function esc(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/'/g, "'");
     }
 
     function safeUrl(url) {
@@ -363,6 +370,7 @@
       const [y, m] = monthKey.split("-").map(Number);
       return `${czMonths[m - 1]} ${y}`;
     }
+
     function getDateBounds(range) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -414,9 +422,9 @@
         monthSelect.appendChild(opt);
       });
     }
-
     function renderEvents() {
-      const query = searchInput.value.trim().toLowerCase();
+      const query = normalizeText(searchInput.value.trim());
+      const queryWords = query ? query.split(/\s+/) : [];
       const selectedVenue = venueSelect.value;
       const selectedMonth = monthSelect.value;
       const bounds = getDateBounds(activeRange);
@@ -432,10 +440,8 @@
 
         const matchesVenue = !selectedVenue || ev.venue === selectedVenue;
         const matchesMonth = !selectedMonth || getMonthKey(ev.date) === selectedMonth;
-        const matchesQuery = !query ||
-          ev.title.toLowerCase().includes(query) ||
-          ev.venue.toLowerCase().includes(query) ||
-          (ev.genre && ev.genre.toLowerCase().includes(query));
+        const searchable = normalizeText(`${ev.title} ${ev.venue} ${ev.genre || ""}`);
+        const matchesQuery = queryWords.length === 0 || queryWords.every(w => searchable.includes(w));
 
         return matchesVenue && matchesMonth && matchesQuery;
       });
@@ -591,3 +597,4 @@
   </script>
 </body>
 </html>
+
