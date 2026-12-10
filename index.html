@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.npoint.io; img-src 'self' data: https:;" />
+  <title>Pražské koncerty | Přehled klubové scény</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-hover: #1f232c;
+      --border: #2a2f3a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --tag-bg: rgba(99, 102, 241, 0.15);
+      --tag-text: #a5b4fc;
+      --star: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 4rem;
+    }
+
+    header {
+      background: linear-gradient(180deg, #161922 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2.2rem 1.5rem 1.8rem;
+      text-align: center;
+    }
+
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.35rem; }
+    header p { color: var(--text-muted); font-size: 0.95rem; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem; }
+
+    .filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      margin: 1.5rem 0 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .pill-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+      font-weight: 600;
+    }
+
+    .pill-btn {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover { border-color: var(--text-muted); color: var(--text); }
+    .pill-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .pill-btn.fav-filter.active { background: rgba(251, 191, 36, 0.2); border-color: var(--star); color: var(--star); }
+
+    .day-btn { padding: 0.38rem 0.65rem; min-width: 38px; text-align: center; }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 820px) { .filters { grid-template-columns: 1fr; } }
+
+    input, select, button.reset-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+    button.reset-btn { color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    button.reset-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .month-header {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--tag-text);
+      margin: 2rem 0 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .event-list { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .event-card {
+      display: grid;
+      grid-template-columns: 135px 1fr auto;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.15rem;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .event-card:hover { background: var(--surface-hover); border-color: var(--accent); transform: translateY(-1px); }
+    @media (max-width: 680px) { .event-card { grid-template-columns: 1fr; gap: 0.55rem; } }
+
+    .event-date { display: flex; flex-direction: column; }
+    .event-date .day { font-weight: 700; font-size: 0.98rem; color: var(--text); }
+    .event-date .time { font-size: 0.82rem; color: var(--text-muted); }
+
+    .event-info .title {
+      display: block;
+      font-weight: 600;
+      font-size: 1.02rem;
+      margin-bottom: 0.28rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .event-info .title:hover { color: var(--tag-text); }
+
+    .event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.82rem; }
+    .venue-badge { font-weight: 600; color: #e2e8f0; cursor: pointer; }
+    .venue-badge:hover { text-decoration: underline; }
+
+    .genre-badge {
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .genre-badge:hover { border-color: var(--tag-text); }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .fav-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .fav-btn:hover { border-color: var(--star); color: var(--star); }
+    .fav-btn.saved { border-color: var(--star); color: var(--star); background: rgba(251, 191, 36, 0.12); }
+
+    .event-action {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .event-action:hover { color: var(--tag-text); }
+
+    .loader, .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Pražské koncerty & kluby</h1>
+      <p>Aktuální přehled akcí napříč pražskými kluby</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filter-panel">
+      <div class="quick-row">
+        <div class="pill-group" id="quickTimeGroup">
+          <span class="pill-label">Kdy:</span>
+          <button class="pill-btn active" data-range="all">Vše</button>
+          <button class="pill-btn" data-range="today">Dnes</button>
+          <button class="pill-btn" data-range="tomorrow">Zítra</button>
+          <button class="pill-btn" data-range="weekend">Víkend (Pá–Ne)</button>
+          <button class="pill-btn" data-range="week">Týden (7 dní)</button>
+          <button class="pill-btn fav-filter" id="favOnlyBtn">★ Oblíbené (0)</button>
+        </div>
+
+        <div class="pill-group" id="weekdayGroup">
+          <span class="pill-label">Dny:</span>
+          <button class="pill-btn day-btn" data-day="1">Po</button>
+          <button class="pill-btn day-btn" data-day="2">Út</button>
+          <button class="pill-btn day-btn" data-day="3">St</button>
+          <button class="pill-btn day-btn" data-day="4">Čt</button>
+          <button class="pill-btn day-btn" data-day="5">Pá</button>
+          <button class="pill-btn day-btn" data-day="6">So</button>
+          <button class="pill-btn day-btn" data-day="0">Ne</button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="Hledat kapelu, akci nebo žánr..." />
+        <select id="venueSelect"><option value="">Všechny kluby</option></select>
+        <select id="monthSelect"><option value="">Všechny měsíce</option></select>
+        <button class="reset-btn" id="resetBtn">Resetovat filtry</button>
+      </div>
+    </section>
+
+    <div class="stats">
+      <span id="countInfo">Načítám program...</span>
+      <span id="todayInfo"></span>
+    </div>
+
+    <div id="content">
+      <div class="loader">Stahuji aktuální seznam koncertů...</div>
+    </div>
+  </main>
+
+  <script>
+    const API_URL = "https://api." + "npoint.io/" + "ec4763eb261bad2e0358";
+    const STORAGE_KEY = "praha_koncerty_favs_v1";
+
+    let allEvents = [];
+    let activeRange = "all";
+    let selectedDays = new Set();
+    let onlyFavorites = false;
+    let favoriteKeys = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+
+    const searchInput = document.getElementById("searchInput");
+    const venueSelect = document.getElementById("venueSelect");
+    const monthSelect = document.getElementById("monthSelect");
+    const resetBtn = document.getElementById("resetBtn");
+    const favOnlyBtn = document.getElementById("favOnlyBtn");
+    const contentEl = document.getElementById("content");
+    const countInfo = document.getElementById("countInfo");
+    const todayInfo = document.getElementById("todayInfo");
+
+    const czDays = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
+    const czMonths = [
+      "Leden", "Únor", "Březen", "Duben", "Květen", "Červen",
+      "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"
+    ];
+
+    function normalizeText(str) {
+      return String(str ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "'");
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    function getEventKey(ev) {
+      return `${ev.venue}|${ev.date}|${ev.title}`;
+    }
+
+    function updateFavCounter() {
+      favOnlyBtn.textContent = `★ Oblíbené (${favoriteKeys.size})`;
+      favOnlyBtn.classList.toggle("active", onlyFavorites);
+    }
+
+    function toggleFavorite(key) {
+      if (favoriteKeys.has(key)) {
+        favoriteKeys.delete(key);
+      } else {
+        favoriteKeys.add(key);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...favoriteKeys]));
+      updateFavCounter();
+      renderEvents();
+    }
+
+    function toIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseIsoDate(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDate(isoDate) {
+      const dateObj = parseIsoDate(isoDate);
+      const dayName = czDays[dateObj.getDay()];
+      return `${dayName} ${dateObj.getDate()}. ${dateObj.getMonth() + 1}. ${dateObj.getFullYear()}`;
+    }
+
+    function getMonthKey(isoDate) {
+      return isoDate.slice(0, 7);
+    }
+
+    function formatMonthLabel(monthKey) {
+      const [y, m] = monthKey.split("-").map(Number);
+      return `${czMonths[m - 1]} ${y}`;
+    }
+
+    function getDateBounds(range) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const dow = today.getDay();
+
+      if (range === "today") {
+        const iso = toIsoDate(today);
+        return { start: iso, end: iso };
+      }
+      if (range === "tomorrow") {
+        const tom = new Date(today);
+        tom.setDate(today.getDate() + 1);
+        const iso = toIsoDate(tom);
+        return { start: iso, end: iso };
+      }
+      if (range === "weekend") {
+        const fri = new Date(today);
+        const sun = new Date(today);
+        if (dow === 0) {
+          fri.setDate(today.getDate() - 2);
+        } else {
+          fri.setDate(today.getDate() + (5 - dow));
+          sun.setDate(fri.getDate() + 2);
+        }
+        return { start: toIsoDate(fri), end: toIsoDate(sun) };
+      }
+      if (range === "week") {
+        const endWeek = new Date(today);
+        endWeek.setDate(today.getDate() + 6);
+        return { start: toIsoDate(today), end: toIsoDate(endWeek) };
+      }
+      return null;
+    }
+
+    function populateFilters(events) {
+      const venues = [...new Set(events.map(e => e.venue))].sort((a, b) => a.localeCompare(b, "cs"));
+      venues.forEach(venue => {
+        const opt = document.createElement("option");
+        opt.value = venue;
+        opt.textContent = venue;
+        venueSelect.appendChild(opt);
+      });
+
+      const months = [...new Set(events.map(e => getMonthKey(e.date)))].sort();
+      months.forEach(mKey => {
+        const opt = document.createElement("option");
+        opt.value = mKey;
+        opt.textContent = formatMonthLabel(mKey);
+        monthSelect.appendChild(opt);
+      });
+    }
+    function renderEvents() {
+      const query = normalizeText(searchInput.value.trim());
+      const queryWords = query ? query.split(/\s+/) : [];
+      const selectedVenue = venueSelect.value;
+      const selectedMonth = monthSelect.value;
+      const bounds = getDateBounds(activeRange);
+
+      const filtered = allEvents.filter(ev => {
+        if (onlyFavorites && !favoriteKeys.has(getEventKey(ev))) return false;
+        if (bounds && (ev.date < bounds.start || ev.date > bounds.end)) return false;
+
+        if (selectedDays.size > 0) {
+          const evDow = parseIsoDate(ev.date).getDay();
+          if (!selectedDays.has(evDow)) return false;
+        }
+
+        const matchesVenue = !selectedVenue || ev.venue === selectedVenue;
+        const matchesMonth = !selectedMonth || getMonthKey(ev.date) === selectedMonth;
+        const searchable = normalizeText(`${ev.title} ${ev.venue} ${ev.genre || ""}`);
+        const matchesQuery = queryWords.length === 0 || queryWords.every(w => searchable.includes(w));
+
+        return matchesVenue && matchesMonth && matchesQuery;
+      });
+
+      countInfo.textContent = `Zobrazeno ${filtered.length} z ${allEvents.length} akcí`;
+
+      if (filtered.length === 0) {
+        contentEl.innerHTML = `<div class="empty-state">Pro zadané filtry nebyly nalezeny žádné koncerty.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      filtered.forEach(ev => {
+        const mKey = getMonthKey(ev.date);
+        if (!grouped[mKey]) grouped[mKey] = [];
+        grouped[mKey].push(ev);
+      });
+
+      let html = "";
+      for (const [mKey, items] of Object.entries(grouped)) {
+        html += `<h2 class="month-header">${esc(formatMonthLabel(mKey))}</h2>`;
+        html += `<div class="event-list">`;
+        items.forEach(ev => {
+          const evKey = getEventKey(ev);
+          const isFav = favoriteKeys.has(evKey);
+          const link = safeUrl(ev.url);
+
+          html += `
+            <article class="event-card">
+              <div class="event-date">
+                <span class="day">${esc(formatDate(ev.date))}</span>
+                <span class="time">od ${esc(ev.time || "20:00")}</span>
+              </div>
+              <div class="event-info">
+                <a class="title" href="${link}" target="_blank" rel="noopener noreferrer">${esc(ev.title)}</a>
+                <div class="event-meta">
+                  <span class="venue-badge" data-venue="${esc(ev.venue)}" title="Filtrovat tento klub">📍 ${esc(ev.venue)}</span>
+                  ${ev.genre ? `<span class="genre-badge" data-genre="${esc(ev.genre)}" title="Filtrovat tento žánr">${esc(ev.genre)}</span>` : ""}
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="fav-btn ${isFav ? "saved" : ""}" data-fav="${esc(evKey)}" title="${isFav ? "Odebrat z oblíbených" : "Uložit do oblíbených"}">
+                  ${isFav ? "★" : "☆"}
+                </button>
+                <a class="event-action" href="${link}" target="_blank" rel="noopener noreferrer">Vstupenky →</a>
+              </div>
+            </article>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      contentEl.innerHTML = html;
+    }
+
+    contentEl.addEventListener("click", (e) => {
+      const favBtn = e.target.closest(".fav-btn");
+      if (favBtn) {
+        toggleFavorite(favBtn.dataset.fav);
+        return;
+      }
+
+      const genreBadge = e.target.closest(".genre-badge");
+      if (genreBadge) {
+        searchInput.value = genreBadge.dataset.genre;
+        renderEvents();
+        return;
+      }
+
+      const venueBadge = e.target.closest(".venue-badge");
+      if (venueBadge) {
+        venueSelect.value = venueBadge.dataset.venue;
+        renderEvents();
+      }
+    });
+
+    async function init() {
+      const todayIso = toIsoDate(new Date());
+      todayInfo.textContent = `Dnes: ${formatDate(todayIso)}`;
+      updateFavCounter();
+
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error("Chyba při načítání API");
+        const data = await response.json();
+
+        allEvents = data
+          .filter(ev => ev.date >= todayIso)
+          .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+        populateFilters(allEvents);
+        renderEvents();
+      } catch (err) {
+        contentEl.innerHTML = `<div class="empty-state">Nepodařilo se načíst data z API (${esc(err.message)}).</div>`;
+        countInfo.textContent = "Chyba načítání";
+      }
+    }
+
+    document.querySelectorAll("#quickTimeGroup .pill-btn[data-range]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#quickTimeGroup .pill-btn[data-range]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRange = btn.dataset.range;
+        if (activeRange !== "all") monthSelect.value = "";
+        renderEvents();
+      });
+    });
+
+    favOnlyBtn.addEventListener("click", () => {
+      onlyFavorites = !onlyFavorites;
+      updateFavCounter();
+      renderEvents();
+    });
+
+    document.querySelectorAll("#weekdayGroup .day-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const day = Number(btn.dataset.day);
+        if (selectedDays.has(day)) {
+          selectedDays.delete(day);
+          btn.classList.remove("active");
+        } else {
+          selectedDays.add(day);
+          btn.classList.add("active");
+        }
+        renderEvents();
+      });
+    });
+
+    searchInput.addEventListener("input", renderEvents);
+    venueSelect.addEventListener("change", renderEvents);
+    monthSelect.addEventListener("change", () => {
+      if (monthSelect.value) {
+        activeRange = "all";
+        document.querySelectorAll("#quickTimeGroup .pill-btn[data-range]").forEach(b => b.classList.toggle("active", b.dataset.range === "all"));
+      }
+      renderEvents();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      venueSelect.value = "";
+      monthSelect.value = "";
+      activeRange = "all";
+      onlyFavorites = false;
+      selectedDays.clear();
+      updateFavCounter();
+      document.querySelectorAll("#quickTimeGroup .pill-btn[data-range]").forEach(b => b.classList.toggle("active", b.dataset.range === "all"));
+      document.querySelectorAll("#weekdayGroup .day-btn").forEach(b => b.classList.remove("active"));
+      renderEvents();
+    });
+
+    init();
+  </script>
+</body>
+</html>
+
